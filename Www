@@ -1,0 +1,71 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- 1. Tạo ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "BacktrackGui"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = playerGui
+
+-- 2. Tạo Nút Đi Lùi (TextButton)
+local backButton = Instance.new("TextButton")
+backButton.Name = "BackButton"
+backButton.Size = UDim2.new(0, 70, 0, 70)
+backButton.Position = UDim2.new(0.15, 0, 0.7, 0)
+backButton.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+backButton.BackgroundTransparency = 0.3
+backButton.Text = "⬇"
+backButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+backButton.TextSize = 35
+backButton.Font = Enum.Font.SourceSansBold
+backButton.Parent = screenGui
+
+-- Bo tròn góc nút
+local uiCorner = Instance.new("UICorner")
+uiCorner.CornerRadius = UDim.new(0.3, 0)
+uiCorner.Parent = backButton
+
+-- 3. Xử lý logic nhấn giữ chuẩn xác hơn
+local isHolding = false
+
+-- Bắt đầu nhấn vào nút
+backButton.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+		isHolding = true
+	end
+end)
+
+-- Nhả tay ra hoặc trượt ra khỏi nút
+backButton.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+		isHolding = false
+	end
+end)
+
+-- Tự động ngắt khi ngón tay/chuột thả ra ở BẤM KỲ ĐÂU trên màn hình (sửa lỗi trượt tay bị kẹt đi lùi)
+UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+		isHolding = false
+	end
+end)
+
+-- 4. Vòng lặp cập nhật di chuyển
+RunService.RenderStepped:Connect(function()
+	if not isHolding then return end
+	
+	local character = player.Character
+	if not character then return end
+	
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local hrp = character:FindFirstChild("HumanoidRootPart")
+	
+	if humanoid and hrp and humanoid.Health > 0 then
+		-- Lấy hướng lùi theo hướng xoay của HumanoidRootPart
+		local backDirection = -hrp.CFrame.LookVector
+		humanoid:Move(backDirection, false)
+	end
+end)
